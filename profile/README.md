@@ -5,50 +5,72 @@
 <p align="center">A Rust application server for PHP.</p>
 
 <p align="center">
-  <a href="https://rapira.rs">Rapira website</a>
+  <a href="https://rapira.rs">Website</a>
   ·
-  <a href="https://rapira.rs/docs/intro/">Rapira documentation</a>
+  <a href="https://rapira.rs/docs/intro/">Documentation</a>
   ·
-  <a href="https://rapira.rs/docs/intro/quickstart">Rapira quickstart</a>
+  <a href="https://rapira.rs/docs/intro/quickstart">Quickstart</a>
   ·
-  <a href="https://github.com/rapira-rs/rapira/releases">Rapira releases</a>
+  <a href="https://github.com/rapira-rs/rapira/releases">Releases</a>
 </p>
 
 ## About Rapira
 
-Rapira is a Rust application server for PHP. The maintainers of [RoadRunner](https://github.com/roadrunner-server/roadrunner) develop Rapira. It uses the PHP embed SAPI to load non-thread-safe (NTS) PHP in the server process. Rapira calls the PHP interpreter directly. It does not use FastCGI, a socket between Rapira and PHP, or per-request serialization. Plugins extend Rapira.
+Rapira loads non-thread-safe (NTS) PHP into the server process through the PHP embed SAPI and calls the interpreter directly. There is no FastCGI, no socket between Rapira and PHP, and no serialization for each request. The maintainers of [RoadRunner](https://github.com/roadrunner-server/roadrunner) develop Rapira.
+
+Rapira serves:
+
+- HTTP/1.1 requests and static files.
+- Unary gRPC, gRPC-Web, and Connect calls on one listener.
+- Prometheus metrics and the `/livez` and `/readyz` health probes.
 
 Rapira has three execution modes:
 
-- [Classic mode](https://rapira.rs/docs/classic) runs the front controller for each request. It can replace `php-fpm` for an existing PHP application. The application does not need code changes.
-- [Worker mode](https://rapira.rs/docs/worker) keeps the application in memory. Rapira initializes the application one time for each worker and calls a handler for each request.
-- [Dispatcher mode](https://rapira.rs/docs/execution-modes#dispatcher) keeps the application in memory. It gives each HTTP request to the application as a `Rapira\Http\Exchange` object. Dispatcher is the default mode.
+- [Classic](https://rapira.rs/docs/classic) runs the front controller for each request, as `php-fpm` does. The application does not need code changes.
+- [Worker](https://rapira.rs/docs/worker) initializes the application one time for each worker and calls a handler for each request.
+- [Dispatcher](https://rapira.rs/docs/dispatcher) gives each request to the application as an object: `Rapira\Http\Exchange` for HTTP, `Rapira\Grpc\UnaryCall` for gRPC. This is the default mode.
 
 ## Getting started
 
-Rapira release packages and tar archives include NTS PHP. You do not need to install PHP separately. Use the [download page](https://rapira.rs/download) to select a file for your operating system, processor architecture, PHP version, and package format. Verify the file before installation. Follow the [installation guide](https://rapira.rs/docs/intro/installation).
+Download a build for PHP 8.4, 8.5, or 8.6 from the [download page](https://rapira.rs/download). Each build includes NTS PHP. Rapira runs on Linux and macOS. The Windows builds are for local development only. See the [installation guide](https://rapira.rs/docs/intro/installation).
 
-After installation, start an existing application in Classic mode:
+To run an existing application in Classic mode, create `rapira.toml` next to the `public` directory:
 
-```sh
-rapira serve --mode classic public/index.php
+```toml
+[http]
+listen = "127.0.0.1:8000"
+
+[http.pool]
+entrypoint = "public/index.php"
+mode = "classic"
 ```
 
-Release packages and tar archives contain a fixed set of PHP extensions. See the [current extension list](https://rapira.rs/docs/intro/installation#the-libphp-build). If your application needs other extensions, [build a compatible NTS `libphp` with the required extensions](https://rapira.rs/docs/intro/build-from-source#building-php-yourself). You do not need to rebuild Rapira.
+Start the server:
 
-Use the `ghcr.io/rapira-rs/rapira:php8.4` or `ghcr.io/rapira-rs/rapira:php8.5` container image. Each image uses `scratch` as its base. Rapira does not publish a `latest` tag. The image contains Rapira and `libphp.so`. It cannot run by itself. Copy its files into your application image. See the [Docker instructions](https://rapira.rs/docs/intro/installation#docker).
+```sh
+rapira serve rapira.toml
+```
 
-For more information, see the [quickstart](https://rapira.rs/docs/intro/quickstart), [Worker mode guide](https://rapira.rs/docs/worker), and [framework guides for Symfony, Laravel, and Yii 3](https://rapira.rs/docs/frameworks/).
+The builds include a [fixed set of PHP extensions](https://rapira.rs/docs/intro/installation#the-libphp-build). For other extensions, [build an NTS `libphp`](https://rapira.rs/docs/intro/build-from-source#building-php-from-source). You do not need to rebuild Rapira.
+
+The `ghcr.io/rapira-rs/rapira:php8.4`, `php8.5`, and `php8.6` images contain Rapira, NTS PHP, and common PHP extensions on Debian Trixie. There is no `latest` tag. The image starts `rapira serve /app/rapira.toml`:
+
+```dockerfile
+FROM ghcr.io/rapira-rs/rapira:php8.5
+COPY . /app
+```
+
+See the [Docker guide](https://rapira.rs/docs/intro/installation#docker) and the [framework guides for Symfony, Laravel, and Yii 3](https://rapira.rs/docs/frameworks/).
 
 ## Main repositories
 
-- The [rapira](https://github.com/rapira-rs/rapira) repository contains the Rust server core and its integration with the PHP embed SAPI.
-- The [sdk-php](https://github.com/rapira-rs/sdk-php) repository contains PSR-7 request factories and test utilities. The project publishes each SDK component as a separate Composer package.
-- The [yii-runner-rapira](https://github.com/rapira-rs/yii-runner-rapira) repository contains the Yii 3 application runner for Worker mode.
-- The [rapira-rs.github.io](https://github.com/rapira-rs/rapira-rs.github.io) repository contains the source for the [rapira.rs](https://rapira.rs) documentation site.
-- The [contract](https://github.com/rapira-rs/contract) repository contains the PHP contract of Rapira: the functions, classes, interfaces, and exceptions that Rapira gives to PHP code. The project publishes it as the `rapira/contract` Composer package, and Rapira provides the implementations.
-- The [docker](https://github.com/rapira-rs/docker) repository builds the `ghcr.io/rapira-rs/php` images with `libphp.so`, in NTS and ZTS variants on Debian and Alpine. The Rapira container image uses the NTS Debian image as its PHP source.
+- [rapira](https://github.com/rapira-rs/rapira): the Rust server core and its integration with the PHP embed SAPI.
+- [contract](https://github.com/rapira-rs/contract): the functions, classes, interfaces, and exceptions that Rapira gives to PHP code, as the `rapira/contract` Composer package. Rapira provides the implementations.
+- [sdk-php](https://github.com/rapira-rs/sdk-php): the `rapira/http` PSR-7 request factories and the `rapira/testing` test utilities.
+- [yii-runner-rapira](https://github.com/yiisoft/yii-runner-rapira): the Yii 3 application runner for all three modes.
+- [docker](https://github.com/rapira-rs/docker): the `ghcr.io/rapira-rs/php` images with `libphp.so`, NTS and ZTS, on Debian and Alpine. The Rapira image uses the NTS Debian image as its base.
+- [rapira-rs.github.io](https://github.com/rapira-rs/rapira-rs.github.io): the source of the [rapira.rs](https://rapira.rs) documentation site.
 
 ## Contributing
 
-Open PHP SDK issues in the [sdk-php issue tracker](https://github.com/rapira-rs/sdk-php/issues). Open all other issues in the [Rapira issue tracker](https://github.com/rapira-rs/rapira/issues). See the [Rapira contribution guide](https://github.com/rapira-rs/rapira/blob/main/CONTRIBUTING.md) for build and test instructions.
+Open PHP SDK issues in the [sdk-php issue tracker](https://github.com/rapira-rs/sdk-php/issues). Open all other issues in the [Rapira issue tracker](https://github.com/rapira-rs/rapira/issues). See the [contribution guide](https://github.com/rapira-rs/rapira/blob/main/CONTRIBUTING.md) for build and test instructions.
