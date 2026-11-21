@@ -46,6 +46,8 @@ For more information, see the [quickstart](https://rapira.rs/docs/intro/quicksta
 - The [sdk-php](https://github.com/rapira-rs/sdk-php) repository contains PSR-7 request factories and test utilities. The project publishes each SDK component as a separate Composer package.
 - The [yii-runner-rapira](https://github.com/rapira-rs/yii-runner-rapira) repository contains the Yii 3 application runner for Worker mode.
 - The [rapira-rs.github.io](https://github.com/rapira-rs/rapira-rs.github.io) repository contains the source for the [rapira.rs](https://rapira.rs) documentation site.
+- The [contract](https://github.com/rapira-rs/contract) repository contains the PHP contract of Rapira: the functions, classes, interfaces, and exceptions that Rapira gives to PHP code. The project publishes it as the `rapira/contract` Composer package, and Rapira provides the implementations.
+- The [docker](https://github.com/rapira-rs/docker) repository builds the `ghcr.io/rapira-rs/php` images with `libphp.so`, in NTS and ZTS variants on Debian and Alpine. The Rapira container image uses the NTS Debian image as its PHP source.
 
 ## Contributing
 
