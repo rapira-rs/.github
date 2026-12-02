@@ -1,5 +1,11 @@
 <p align="center">
-  <a href="https://rapira.rs"><img src="https://rapira.rs/logo.svg" alt="Rapira" width="360" /></a>
+  <a href="https://rapira.rs">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rapira-rs/.github/main/profile/rapira-dark.jpg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rapira-rs/.github/main/profile/rapira-light.jpg">
+      <img src="https://raw.githubusercontent.com/rapira-rs/.github/main/profile/rapira-light.jpg" alt="Rapira" width="560" />
+    </picture>
+  </a>
 </p>
 
 <p align="center">A Rust application server for PHP.</p>
