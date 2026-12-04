@@ -1,0 +1,9 @@
+blank_issues_enabled: true
+
+contact_links:
+  - name: 📖 Documentation
+    url: https://rapira.rs/docs/
+    about: Read the Rapira documentation.
+  - name: ❓ Discussions
+    url: https://github.com/orgs/rapira-rs/discussions
+    about: Ask and answer questions.
