@@ -1,0 +1,43 @@
+name: 🐛 Bug report
+description: Something doesn't work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: A minimal script, `rapira.toml` or command that shows the problem.
+  - type: input
+    id: rapira
+    attributes:
+      label: Rapira version
+      description: Output of `rapira --version`.
+      placeholder: e.g. 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Package version
+      description: The affected Composer package, if any.
+      placeholder: e.g. rapira/contract 1.0.0
+  - type: input
+    id: php
+    attributes:
+      label: PHP version
+      placeholder: e.g. 8.5.1
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output
+      description: Relevant log output or stack trace.
+      render: shell

@@ -1,0 +1,16 @@
+name: 📖 Documentation
+description: Something in the docs is wrong, unclear or missing.
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: Link to the page or file, if any.
+      placeholder: https://rapira.rs/docs/...
+  - type: textarea
+    id: description
+    attributes:
+      label: What should change?
+    validations:
+      required: true
