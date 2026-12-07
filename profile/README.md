@@ -8,39 +8,63 @@
   </a>
 </p>
 
-<p align="center">A Rust application server for PHP.</p>
+<h3 align="center">A Rust application server for PHP</h3>
+
+<p align="center">
+  Single-process architecture with embedded ZTS PHP, HTTP/1.1, gRPC, OpenTelemetry, and standalone binaries.
+</p>
+
+<p align="center">
+  <a href="https://github.com/rapira-rs/rapira/releases"><img src="https://img.shields.io/github/v/release/rapira-rs/rapira?label=Release&color=1a73e8" alt="Latest release" /></a>
+  <a href="https://rapira.rs/docs/intro/installation/#choosing-a-php-version"><img src="https://img.shields.io/badge/PHP-8.4%20%7C%208.5%20%7C%208.6%20ZTS-777BB4" alt="PHP 8.4, 8.5, 8.6 ZTS" /></a>
+  <a href="https://github.com/rapira-rs/rapira/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea44f" alt="MIT license" /></a>
+  <a href="https://rapira.rs/sponsor/"><img src="https://img.shields.io/badge/Sponsor-rapira--rs-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor Rapira" /></a>
+</p>
 
 <p align="center">
   <a href="https://rapira.rs">Website</a>
   ·
   <a href="https://rapira.rs/docs/intro/">Documentation</a>
   ·
-  <a href="https://rapira.rs/docs/intro/quickstart">Quickstart</a>
+  <a href="https://rapira.rs/docs/intro/quickstart/">Quickstart</a>
   ·
-  <a href="https://github.com/rapira-rs/rapira/releases">Releases</a>
+  <a href="https://rapira.rs/download/">Download</a>
+  ·
+  <a href="https://rapira.rs/benchmarks/">Benchmarks</a>
+  ·
+  <a href="https://rapira.rs/roadmap/">Roadmap</a>
+  ·
+  <a href="https://discord.gg/z7dcFATc9Q">Discord</a>
 </p>
 
-## About Rapira
+---
 
-Rapira loads non-thread-safe (NTS) PHP into the server process through the PHP embed SAPI and calls the interpreter directly. There is no FastCGI, no socket between Rapira and PHP, and no serialization for each request. The maintainers of [RoadRunner](https://github.com/roadrunner-server/roadrunner) develop Rapira.
+## Architecture
 
-Rapira serves:
+Rapira runs as [one Rust server process](https://rapira.rs/docs/process-model/) that embeds thread-safe (ZTS) PHP through the PHP embed SAPI (`libphp`). The server initializes PHP modules one time with shared OPcache memory and runs a pool of ZTS PHP worker threads for each enabled protocol. Rust calls the PHP interpreter directly over the C ABI: there is no FastCGI, no socket between Rapira and PHP, and no per-request serialization. The maintainers of [RoadRunner](https://github.com/roadrunner-server/roadrunner) develop Rapira.
 
-- HTTP/1.1 requests and static files.
-- Unary gRPC, gRPC-Web, and Connect calls on one listener.
-- Prometheus metrics and the `/livez` and `/readyz` health probes.
+### Capabilities
 
-Rapira has three execution modes:
+- **HTTP server:** Serves HTTP/1.1 requests on single-threaded I/O shards with built-in `zstd` and `gzip` [compression](https://rapira.rs/docs/http/) and in-memory cached [static files](https://rapira.rs/docs/static-files/).
+- **gRPC server:** Serves unary and [server-streaming](https://rapira.rs/docs/grpc/#server-streaming) calls over gRPC, gRPC-Web, and Connect on one listener, with reflection, health checks, remote descriptor sets, and bearer-token [authentication](https://rapira.rs/docs/grpc/#authentication).
+- **Fiber concurrency:** Holds up to 128 concurrent unsettled units per worker thread in [Dispatcher mode](https://rapira.rs/docs/dispatcher/#concurrent-exchanges) so PHP Fibers handle concurrent I/O-bound work on stock PHP.
+- **Observability and tracing:** Serves Prometheus `/metrics` and `/livez` / `/readyz` [health probes](https://rapira.rs/docs/observability/) on a dedicated thread, and exports non-blocking [OpenTelemetry](https://rapira.rs/docs/opentelemetry/) traces over OTLP (`http/protobuf`, `http/json`, or `grpc`) with W3C `traceparent` propagation and PHP child spans.
+- **Standalone packaging:** Bundles your PHP app, `rapira.toml`, and `php.ini` into a single executable with [`rapira pack`](https://rapira.rs/docs/packing/) and runs directly from a read-only in-memory `/app` virtual filesystem (VFS) on PHP 8.5 and 8.6.
+- **Worker isolation:** Isolates environment variables and working directories per worker thread, inspects live PHP objects without side effects, and uses `mimalloc` as the process allocator.
 
-- [Classic](https://rapira.rs/docs/classic) runs the front controller for each request, as `php-fpm` does. The application does not need code changes.
-- [Worker](https://rapira.rs/docs/worker) initializes the application one time for each worker and calls a handler for each request.
-- [Dispatcher](https://rapira.rs/docs/dispatcher) gives each request to the application as an object: `Rapira\Http\Exchange` for HTTP, `Rapira\Grpc\UnaryCall` for gRPC. This is the default mode.
+## Execution modes
+
+| Mode | How it runs | Use case |
+| :--- | :--- | :--- |
+| **[Classic](https://rapira.rs/docs/classic/)** | Runs the front controller from a clean state for each HTTP request, like `php-fpm`. | Existing PHP apps with no code changes. |
+| **[Worker](https://rapira.rs/docs/worker/)** | Starts the app one time per worker thread and calls a PHP handler for each HTTP request with refilled superglobals. | Resident PHP frameworks without changing request handling. |
+| **[Dispatcher](https://rapira.rs/docs/dispatcher/)** *(default)* | Starts the app one time per worker thread and delivers units as objects (`Rapira\Http\Exchange`, `Rapira\Grpc\UnaryCall`, `Rapira\Grpc\ServerStreamingCall`) with up to 128 concurrent units per worker via PHP Fibers, streaming responses, and `sendFile()`. | Maximum throughput, HTTP and gRPC services, and concurrent Fiber I/O. |
 
 ## Getting started
 
-Download a build for PHP 8.4, 8.5, or 8.6 from the [download page](https://rapira.rs/download). Each build includes NTS PHP. Rapira runs on Linux and macOS. The Windows builds are for local development only. See the [installation guide](https://rapira.rs/docs/intro/installation).
+Download a build for ZTS PHP 8.4, 8.5, or 8.6 from the [download page](https://rapira.rs/download/). Every build includes ZTS PHP through the embed SAPI. Linux builds ship as `.deb`, `.rpm`, dynamic `.tar.gz`, and single-file static `.tar.gz` archives (PHP 8.5 and 8.6) for production deployments. Apple Silicon macOS archives and Windows builds (`x86_64` and `arm64`, via `irm https://rapira.rs/install.ps1 | iex` or `.zip`) provide local development with ZTS feature parity. See the [installation guide](https://rapira.rs/docs/intro/installation/).
 
-To run an existing application in Classic mode, create `rapira.toml` next to the `public` directory:
+To run an existing app in Classic mode, create `rapira.toml` next to the `public` directory:
 
 ```toml
 [http]
@@ -57,26 +81,37 @@ Start the server:
 rapira serve rapira.toml
 ```
 
-The builds include a [fixed set of PHP extensions](https://rapira.rs/docs/intro/installation#the-libphp-build). For other extensions, [build an NTS `libphp`](https://rapira.rs/docs/intro/build-from-source#building-php-from-source). You do not need to rebuild Rapira.
+Release builds bundle a [standard set of ZTS PHP extensions](https://rapira.rs/docs/intro/installation/#the-bundled-php-runtime). Load extra ZTS extensions through `php.ini`, install them in Docker, or [build ZTS `libphp` from source](https://rapira.rs/docs/intro/build-from-source/#building-php-from-source) without rebuilding Rapira. See the [PHP extensions guide](https://rapira.rs/docs/php-extensions/).
 
-The `ghcr.io/rapira-rs/rapira:php8.4`, `php8.5`, and `php8.6` images contain Rapira, NTS PHP, and common PHP extensions on Debian Trixie. There is no `latest` tag. The image starts `rapira serve /app/rapira.toml`:
+### Docker
+
+Rapira publishes official container images at `ghcr.io/rapira-rs/rapira` for Debian Trixie (`php8.4`, `php8.5`, `php8.6`) and non-root Distroless (`php8.4-distroless`, `php8.5-distroless`, `php8.6-distroless`). Standard images build directly on the official PHP ZTS images and include common extensions. There is no `latest` tag. The container starts `rapira serve /app/rapira.toml`:
 
 ```dockerfile
-FROM ghcr.io/rapira-rs/rapira:php8.5
+FROM ghcr.io/rapira-rs/rapira:php8.6
 COPY . /app
 ```
 
-See the [Docker guide](https://rapira.rs/docs/intro/installation#docker) and the [framework guides for Symfony, Laravel, and Yii 3](https://rapira.rs/docs/frameworks/).
+See the [Docker guide](https://rapira.rs/docs/intro/installation/#docker), the [Distroless guide](https://rapira.rs/docs/intro/installation/#distroless), and the [framework guides](https://rapira.rs/docs/frameworks/) for [Symfony](https://rapira.rs/docs/frameworks/symfony/), [Laravel](https://rapira.rs/docs/frameworks/laravel/), and [Yii 3](https://rapira.rs/docs/frameworks/yii3/).
 
-## Main repositories
+## Repositories
 
-- [rapira](https://github.com/rapira-rs/rapira): the Rust server core and its integration with the PHP embed SAPI.
-- [contract](https://github.com/rapira-rs/contract): the functions, classes, interfaces, and exceptions that Rapira gives to PHP code, as the `rapira/contract` Composer package. Rapira provides the implementations.
-- [sdk-php](https://github.com/rapira-rs/sdk-php): the `rapira/http` PSR-7 request factories and the `rapira/testing` test utilities.
-- [yii-runner-rapira](https://github.com/yiisoft/yii-runner-rapira): the Yii 3 application runner for all three modes.
-- [docker](https://github.com/rapira-rs/docker): the `ghcr.io/rapira-rs/php` images with `libphp.so`, NTS and ZTS, on Debian and Alpine. The Rapira image uses the NTS Debian image as its base.
-- [rapira-rs.github.io](https://github.com/rapira-rs/rapira-rs.github.io): the source of the [rapira.rs](https://rapira.rs) documentation site.
+| Repository | Description |
+| :--- | :--- |
+| [rapira](https://github.com/rapira-rs/rapira) | Rust server core, ZTS PHP embed SAPI, HTTP/1.1, gRPC, OpenTelemetry, `rapira pack`, and official Docker images. |
+| [rapira-windows](https://github.com/rapira-rs/rapira-windows) | Native Windows ZTS builds (`x86_64` and `arm64`) and PowerShell installer. |
+| [contract](https://github.com/rapira-rs/contract) | PHP functions, classes, interfaces, and exceptions provided by Rapira (`rapira/contract`). |
+| [sdk-php](https://github.com/rapira-rs/sdk-php) | PHP SDK monorepo for `rapira/http` (PSR-7 factories), `rapira/opentelemetry` (span exporter), and `rapira/testing` (test runner). |
+| [symfony](https://github.com/rapira-rs/symfony) | Symfony Runtime integration for HTTP and unary gRPC (`rapira/symfony`). |
+| [laravel](https://github.com/rapira-rs/laravel) | Laravel integration supporting Classic, Worker (via Octane), and Dispatcher modes (`rapira/laravel`). |
+| [yii-runner-rapira](https://github.com/yiisoft/yii-runner-rapira) | Yii 3 application runner for Classic, Worker, and Dispatcher modes. |
+| [docker](https://github.com/rapira-rs/docker) | Standalone `ghcr.io/rapira-rs/php` Docker base images with `libphp.so` on Debian and Alpine. |
+| [benchmarks](https://github.com/rapira-rs/benchmarks) | Reproducible benchmark suite for [rapira.rs/benchmarks](https://rapira.rs/benchmarks/). |
+| [rapira-rs.github.io](https://github.com/rapira-rs/rapira-rs.github.io) | Source of the [rapira.rs](https://rapira.rs) website and documentation. |
+| [rapira-async](https://github.com/rapira-rs/rapira-async) | Experimental async PHP I/O hooks research. |
 
-## Contributing
+## Community and contributing
 
-Open PHP SDK issues in the [sdk-php issue tracker](https://github.com/rapira-rs/sdk-php/issues). Open all other issues in the [Rapira issue tracker](https://github.com/rapira-rs/rapira/issues). See the [contribution guide](https://github.com/rapira-rs/rapira/blob/main/CONTRIBUTING.md) for build and test instructions.
+Open PHP SDK issues in the [sdk-php issue tracker](https://github.com/rapira-rs/sdk-php/issues). Open all other bug reports and feature requests in the [Rapira issue tracker](https://github.com/rapira-rs/rapira/issues/new/choose). Ask questions in [GitHub Discussions](https://github.com/orgs/rapira-rs/discussions) or on [Discord](https://discord.gg/z7dcFATc9Q).
+
+Read the [contribution guide](https://github.com/rapira-rs/rapira/blob/main/CONTRIBUTING.md) for contributor access, build, and test instructions before you open a pull request. To support ongoing development, see the [sponsor page](https://rapira.rs/sponsor/).
