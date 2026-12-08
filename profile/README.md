@@ -18,7 +18,7 @@
   <a href="https://github.com/rapira-rs/rapira/releases"><img src="https://img.shields.io/github/v/release/rapira-rs/rapira?label=Release&color=1a73e8" alt="Latest release" /></a>
   <a href="https://rapira.rs/docs/intro/installation/#choosing-a-php-version"><img src="https://img.shields.io/badge/PHP-8.4%20%7C%208.5%20%7C%208.6%20ZTS-777BB4" alt="PHP 8.4, 8.5, 8.6 ZTS" /></a>
   <a href="https://github.com/rapira-rs/rapira/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea44f" alt="MIT license" /></a>
-  <a href="https://discord.gg/Y7yCJJ8prZ"><img src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white" alt="Join Discord" /></a>
+  <a href="https://discord.gg/vGRBfuSsYk"><img src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white" alt="Join Discord" /></a>
   <a href="https://rapira.rs/sponsor/"><img src="https://img.shields.io/badge/Sponsor-rapira--rs-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor Rapira" /></a>
 </p>
 
@@ -64,7 +64,7 @@ Start with the [Quickstart](https://rapira.rs/docs/intro/quickstart/), read the 
 
 ## 💬 Community & Contributing
 
-- 💬 **Chat:** Join the [Rapira Discord](https://discord.gg/Y7yCJJ8prZ) or ask questions in [GitHub Discussions](https://github.com/orgs/rapira-rs/discussions).
+- 💬 **Chat:** Join the [Rapira Discord](https://discord.gg/vGRBfuSsYk) or ask questions in [GitHub Discussions](https://github.com/orgs/rapira-rs/discussions).
 - 🐛 **Issues:** Report server bugs and feature requests in [rapira-rs/rapira](https://github.com/rapira-rs/rapira/issues/new/choose) and PHP SDK issues in [rapira-rs/sdk-php](https://github.com/rapira-rs/sdk-php/issues).
 - 🤝 **Contribute:** Read [CONTRIBUTING.md](https://github.com/rapira-rs/rapira/blob/main/CONTRIBUTING.md) before opening a pull request.
 - 🛡️ **Security:** Report vulnerabilities through our [security policy](https://github.com/rapira-rs/.github/security/policy).
